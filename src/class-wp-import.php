@@ -1887,7 +1887,15 @@ class WP_Import extends WP_Importer {
 			// Transform the serialized objects to a stdClass object.
 			$data = preg_replace( '/O:\d+:"[^"]+":/', 'O:8:"stdClass":', $data );
 
-			return maybe_unserialize( $data );
+			$value = maybe_unserialize( $data );
+
+			// XML parsers normalize \r\n to \n, which breaks the string lengths
+			// of serialized data that contained \r\n when it was exported.
+			if ( false === $value && 'b:0;' !== $data && false !== strpos( $data, "\n" ) ) {
+				$value = maybe_unserialize( str_replace( "\n", "\r\n", $data ) );
+			}
+
+			return $value;
 		}
 
 		return $data;

@@ -118,4 +118,14 @@ class Tests_Import_Postmeta extends WP_Import_UnitTestCase {
 		$this->assertSame( $expected_array_nested, get_post_meta( 10, 'array-nested', true ) );
 		$this->assertSame( $expected_integer, get_post_meta( 10, 'integer', true ) );
 	}
+
+	/**
+	 * @see https://github.com/WordPress/wordpress-importer/issues/178
+	 */
+	public function test_serialized_postmeta_with_crlf() {
+		$this->_import_wp( DIR_TESTDATA_WP_IMPORTER . '/serialized-postmeta-crlf.xml', array( 'johncoswell' => 'johncoswell' ) );
+
+		$expected = array( 'text' => "Line one\r\nLine two" );
+		$this->assertSame( $expected, get_post_meta( 10, 'crlf', true ) );
+	}
 }
