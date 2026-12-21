@@ -507,7 +507,9 @@ class WP_Import extends WP_Importer {
 			);
 		}
 
-		$parent      = empty( $category['category_parent'] ) ? 0 : category_exists( $category['category_parent'] );
+		// WXR identifies the parent by slug, which can be the string '0'.
+		$parent_slug = $category['category_parent'] ?? '';
+		$parent      = '' === $parent_slug ? 0 : category_exists( $parent_slug );
 		$description = isset( $category['category_description'] ) ? $category['category_description'] : '';
 
 		$data = array(
@@ -653,10 +655,11 @@ class WP_Import extends WP_Importer {
 			);
 		}
 
-		if ( empty( $term['term_parent'] ) ) {
+		$parent_slug = $term['term_parent'] ?? '';
+		if ( '' === $parent_slug ) {
 			$parent = 0;
 		} else {
-			$parent = term_exists( $term['term_parent'], $term['term_taxonomy'] );
+			$parent = term_exists( $parent_slug, $term['term_taxonomy'] );
 			if ( is_array( $parent ) ) {
 				$parent = $parent['term_id'];
 			}

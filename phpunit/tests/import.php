@@ -43,6 +43,46 @@ class Tests_Import_Import extends WP_Import_UnitTestCase {
 	}
 
 	/**
+	 * @covers WP_Import::process_categories
+	 * @covers WP_Import::process_terms
+	 */
+	public function test_parent_slug_zero_is_not_an_empty_parent() {
+		$importer             = new WP_Import();
+		$importer->categories = array(
+			array(
+				'term_id'           => 10,
+				'cat_name'          => '0',
+				'category_nicename' => '0',
+				'category_parent'   => '',
+			),
+			array(
+				'term_id'           => 11,
+				'cat_name'          => 'Child',
+				'category_nicename' => 'child',
+				'category_parent'   => '0',
+			),
+		);
+		$importer->process_categories();
+
+		$importer->terms = array(
+			array(
+				'term_id'       => 12,
+				'term_taxonomy' => 'category',
+				'term_name'     => 'Sibling',
+				'slug'          => 'sibling',
+				'term_parent'   => '0',
+			),
+		);
+		$importer->process_terms();
+
+		$parent = get_term_by( 'slug', '0', 'category' );
+		$this->assertInstanceOf( 'WP_Term', $parent );
+		$this->assertSame( 0, $parent->parent );
+		$this->assertSame( $parent->term_id, get_term_by( 'slug', 'child', 'category' )->parent );
+		$this->assertSame( $parent->term_id, get_term_by( 'slug', 'sibling', 'category' )->parent );
+	}
+
+	/**
 	 * @covers WP_Import::import
 	 */
 	public function test_small_import() {
