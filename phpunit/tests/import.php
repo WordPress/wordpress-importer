@@ -45,6 +45,55 @@ class Tests_Import_Import extends WP_Import_UnitTestCase {
 	/**
 	 * @covers WP_Import::import
 	 */
+	public function test_shared_block_references_are_remapped_after_import() {
+		if ( ! function_exists( 'serialize_blocks' ) ) {
+			$this->markTestSkipped( 'Block serialization requires WordPress 5.3.1 or newer.' );
+		}
+
+		$original_content = '<!-- wp:block {"ref":1} /-->';
+		$existing_id      = wp_insert_post(
+			array(
+				'import_id'    => 1,
+				'post_title'   => 'Existing post',
+				'post_content' => $original_content,
+				'post_status'  => 'publish',
+			)
+		);
+		$this->assertSame( 1, $existing_id );
+
+		$this->_import_wp(
+			DIR_TESTDATA_WP_IMPORTER . '/wxr-shared-blocks.xml',
+			array( 'admin' => false ),
+			false,
+			false
+		);
+
+		$pattern = get_page_by_path( 'shared-pattern-import-test', OBJECT, 'wp_block' );
+		$post    = get_page_by_path( 'shared-block-import-test', OBJECT, 'post' );
+
+		$this->assertInstanceOf( WP_Post::class, $pattern );
+		$this->assertInstanceOf( WP_Post::class, $post );
+		$this->assertNotSame( 1, $pattern->ID );
+
+		$blocks = array_values(
+			array_filter(
+				parse_blocks( $post->post_content ),
+				function ( $block ) {
+					return null !== $block['blockName'];
+				}
+			)
+		);
+
+		$this->assertSame( $pattern->ID, $blocks[0]['attrs']['ref'] );
+		$this->assertSame( $pattern->ID, $blocks[1]['innerBlocks'][0]['attrs']['ref'] );
+		$this->assertSame( 999999, $blocks[2]['attrs']['ref'] );
+		$this->assertSame( "\n<p>Unchanged paragraph.</p>\n", $blocks[3]['innerHTML'] );
+		$this->assertSame( $original_content, get_post( $existing_id )->post_content );
+	}
+
+	/**
+	 * @covers WP_Import::import
+	 */
 	public function test_small_import() {
 		global $wpdb;
 
