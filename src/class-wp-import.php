@@ -43,6 +43,13 @@ class WP_Import extends WP_Importer {
 	public $featured_images   = array();
 
 	/**
+	 * Newly imported posts containing shared block references.
+	 *
+	 * @var int[]
+	 */
+	protected $shared_block_posts = array();
+
+	/**
 	 * Import options.
 	 *
 	 * @since 0.9.1
@@ -138,6 +145,7 @@ class WP_Import extends WP_Importer {
 
 		// update incorrect/missing information in the DB
 		$this->backfill_parents();
+		$this->remap_shared_block_references();
 		$this->backfill_attachment_urls();
 		$this->remap_featured_images();
 
@@ -978,6 +986,11 @@ class WP_Import extends WP_Importer {
 			stick_post( $post_id );
 		}
 
+		// Record only newly imported posts, not existing posts on the destination site.
+		if ( has_block( 'core/block', $postdata['post_content'] ) ) {
+			$this->shared_block_posts[] = (int) $post_id;
+		}
+
 		$this->processed_posts[ intval( $post['post_id'] ) ] = (int) $post_id;
 
 		return array(
@@ -1670,6 +1683,61 @@ class WP_Import extends WP_Importer {
 				}
 			}
 		}
+	}
+
+	/**
+	 * Backfill shared block references after all post IDs have been mapped.
+	 */
+	protected function remap_shared_block_references() {
+		global $wpdb;
+
+		// Block serialization was introduced in WordPress 5.3.1.
+		if ( ! function_exists( 'serialize_blocks' ) ) {
+			return;
+		}
+
+		foreach ( $this->shared_block_posts as $post_id ) {
+			$post = get_post( $post_id );
+			if ( ! $post ) {
+				continue;
+			}
+
+			$blocks = parse_blocks( $post->post_content );
+
+			if ( $this->remap_shared_blocks( $blocks ) ) {
+				$wpdb->update( $wpdb->posts, array( 'post_content' => serialize_blocks( $blocks ) ), array( 'ID' => $post_id ), '%s', '%d' );
+				clean_post_cache( $post_id );
+			}
+		}
+	}
+
+	/**
+	 * Update imported shared block IDs, including references inside nested blocks.
+	 *
+	 * @param array $blocks Parsed blocks.
+	 * @return bool Whether any reference changed.
+	 */
+	protected function remap_shared_blocks( &$blocks ) {
+		$changed = false;
+
+		foreach ( $blocks as &$block ) {
+			if ( 'core/block' === $block['blockName'] && isset( $block['attrs']['ref'] ) && is_int( $block['attrs']['ref'] ) ) {
+				$old_id = $block['attrs']['ref'];
+				if ( isset( $this->processed_posts[ $old_id ] ) ) {
+					$new_id = $this->processed_posts[ $old_id ];
+					if ( $new_id !== $old_id && 'wp_block' === get_post_type( $new_id ) ) {
+						$block['attrs']['ref'] = $new_id;
+						$changed             = true;
+					}
+				}
+			}
+
+			if ( ! empty( $block['innerBlocks'] ) && $this->remap_shared_blocks( $block['innerBlocks'] ) ) {
+				$changed = true;
+			}
+		}
+
+		return $changed;
 	}
 
 	/**
