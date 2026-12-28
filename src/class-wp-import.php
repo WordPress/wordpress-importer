@@ -1727,7 +1727,7 @@ class WP_Import extends WP_Importer {
 					$new_id = $this->processed_posts[ $old_id ];
 					if ( $new_id !== $old_id && 'wp_block' === get_post_type( $new_id ) ) {
 						$block['attrs']['ref'] = $new_id;
-						$changed             = true;
+						$changed               = true;
 					}
 				}
 			}
