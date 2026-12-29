@@ -1649,8 +1649,15 @@ class WP_Import extends WP_Importer {
 		uksort( $this->url_remap, array( &$this, 'cmpr_strlen' ) );
 
 		foreach ( $this->url_remap as $from_url => $to_url ) {
-			// remap urls in post_content
-			$wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->posts} SET post_content = REPLACE(post_content, %s, %s)", $from_url, $to_url ) );
+			// Block attributes in older exports can contain URLs with JSON-escaped slashes.
+			$escaped_from_url = str_replace( '/', '\/', $from_url );
+			$escaped_to_url   = str_replace( '/', '\/', $to_url );
+
+			if ( $escaped_from_url !== $from_url ) {
+				$wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->posts} SET post_content = REPLACE(REPLACE(post_content, %s, %s), %s, %s)", $from_url, $to_url, $escaped_from_url, $escaped_to_url ) );
+			} else {
+				$wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->posts} SET post_content = REPLACE(post_content, %s, %s)", $from_url, $to_url ) );
+			}
 			// remap enclosure urls
 			$result = $wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->postmeta} SET meta_value = REPLACE(meta_value, %s, %s) WHERE meta_key='enclosure'", $from_url, $to_url ) );
 		}
