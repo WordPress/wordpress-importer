@@ -214,6 +214,82 @@ class Tests_Import_Import extends WP_Import_UnitTestCase {
 	}
 
 	/**
+	 * Categories must be matched by slug, not by name.
+	 *
+	 * An existing category with the same name but a different slug
+	 * must not absorb the imported category, its children, or posts
+	 * assigned to the imported category.
+	 */
+	public function test_category_name_collision_with_different_slug() {
+		$legacy = wp_insert_category(
+			array(
+				'cat_name'          => 'Legacy branch',
+				'category_nicename' => 'legacy-branch',
+			)
+		);
+		$legacy_software = wp_insert_category(
+			array(
+				'cat_name'          => 'Software',
+				'category_nicename' => 'legacy-software',
+				'category_parent'   => $legacy,
+			)
+		);
+
+		$importer             = new WP_Import();
+		$importer->categories = array(
+			array(
+				'term_id'              => 101,
+				'category_nicename'    => 'computers',
+				'category_parent'      => '',
+				'cat_name'             => 'Computers',
+				'category_description' => '',
+			),
+			array(
+				'term_id'              => 102,
+				'category_nicename'    => 'software',
+				'category_parent'      => 'computers',
+				'cat_name'             => 'Software',
+				'category_description' => '',
+			),
+			array(
+				'term_id'              => 103,
+				'category_nicename'    => 'audio',
+				'category_parent'      => 'software',
+				'cat_name'             => 'Audio',
+				'category_description' => '',
+			),
+		);
+		$importer->process_categories();
+
+		$computers = get_term_by( 'slug', 'computers', 'category' );
+		$software  = get_term_by( 'slug', 'software', 'category' );
+		$audio     = get_term_by( 'slug', 'audio', 'category' );
+		$this->assertNotFalse( $computers );
+		$this->assertNotFalse( $software );
+		$this->assertNotFalse( $audio );
+		$this->assertNotSame( $legacy_software, $software->term_id );
+		$this->assertSame( $computers->term_id, $software->parent );
+		$this->assertSame( $software->term_id, $audio->parent );
+
+		$post_id = self::factory()->post->create();
+		$method  = new ReflectionMethod( $importer, 'process_post_terms' );
+		$method->setAccessible( true );
+		$method->invoke(
+			$importer,
+			array(
+				array(
+					'domain' => 'category',
+					'slug'   => 'software',
+					'name'   => 'Software',
+				),
+			),
+			$post_id,
+			array()
+		);
+		$this->assertSame( array( $software->term_id ), wp_get_post_categories( $post_id ) );
+	}
+
+	/**
 	 * @covers WP_Import::import
 	 */
 	public function test_double_import() {

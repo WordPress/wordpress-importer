@@ -469,6 +469,22 @@ class WP_Import extends WP_Importer {
 	}
 
 	/**
+	 * Get a term ID by slug only.
+	 *
+	 * term_exists() falls back to matching the term name when no slug
+	 * matches, so an existing term with the same name but a different
+	 * slug would be reused for imported data that refers to a slug.
+	 *
+	 * @param string $slug     Term slug from the import file.
+	 * @param string $taxonomy Taxonomy slug.
+	 * @return int|false Term ID, or false when no term has that slug.
+	 */
+	protected function get_term_id_by_slug( $slug, $taxonomy ) {
+		$term = get_term_by( 'slug', $slug, $taxonomy );
+		return $term ? (int) $term->term_id : false;
+	}
+
+	/**
 	 * Create new categories based on import information
 	 *
 	 * Doesn't create a new category if its slug already exists
@@ -496,23 +512,20 @@ class WP_Import extends WP_Importer {
 	}
 
 	protected function process_category( $category ) {
-		$term_id = term_exists( $category['category_nicename'], 'category' );
+		$term_id = $this->get_term_id_by_slug( $category['category_nicename'], 'category' );
 		if ( $term_id ) {
-			if ( is_array( $term_id ) ) {
-				$term_id = $term_id['term_id'];
-			}
 			return array(
 				'created' => false,
 				'term_id' => $term_id,
 			);
 		}
 
-		$parent      = empty( $category['category_parent'] ) ? 0 : category_exists( $category['category_parent'] );
+		$parent      = empty( $category['category_parent'] ) ? 0 : $this->get_term_id_by_slug( $category['category_parent'], 'category' );
 		$description = isset( $category['category_description'] ) ? $category['category_description'] : '';
 
 		$data = array(
 			'category_nicename'    => $category['category_nicename'],
-			'category_parent'      => $parent,
+			'category_parent'      => (int) $parent,
 			'cat_name'             => wp_slash( $category['cat_name'] ),
 			'category_description' => wp_slash( $description ),
 		);
@@ -568,11 +581,8 @@ class WP_Import extends WP_Importer {
 	}
 
 	protected function process_tag( $tag ) {
-		$term_id = term_exists( $tag['tag_slug'], 'post_tag' );
+		$term_id = $this->get_term_id_by_slug( $tag['tag_slug'], 'post_tag' );
 		if ( $term_id ) {
-			if ( is_array( $term_id ) ) {
-				$term_id = $term_id['term_id'];
-			}
 
 			if ( isset( $tag['term_id'] ) ) {
 				$this->processed_terms[ intval( $tag['term_id'] ) ] = (int) $term_id;
@@ -641,11 +651,8 @@ class WP_Import extends WP_Importer {
 	}
 
 	protected function process_term( $term ) {
-		$term_id = term_exists( $term['slug'], $term['term_taxonomy'] );
+		$term_id = $this->get_term_id_by_slug( $term['slug'], $term['term_taxonomy'] );
 		if ( $term_id ) {
-			if ( is_array( $term_id ) ) {
-				$term_id = $term_id['term_id'];
-			}
 
 			return array(
 				'created' => false,
@@ -656,10 +663,7 @@ class WP_Import extends WP_Importer {
 		if ( empty( $term['term_parent'] ) ) {
 			$parent = 0;
 		} else {
-			$parent = term_exists( $term['term_parent'], $term['term_taxonomy'] );
-			if ( is_array( $parent ) ) {
-				$parent = $parent['term_id'];
-			}
+			$parent = $this->get_term_id_by_slug( $term['term_parent'], $term['term_taxonomy'] );
 		}
 
 		$description = isset( $term['term_description'] ) ? $term['term_description'] : '';
@@ -1200,8 +1204,7 @@ class WP_Import extends WP_Importer {
 	protected function process_post_term( $term, $post_id, $post ) {
 		// Back compat with WXR 1.0 map 'tag' to 'post_tag'.
 		$taxonomy    = ( 'tag' == $term['domain'] ) ? 'post_tag' : $term['domain'];
-		$term_exists = term_exists( $term['slug'], $taxonomy );
-		$term_id     = is_array( $term_exists ) ? $term_exists['term_id'] : $term_exists;
+		$term_id = $this->get_term_id_by_slug( $term['slug'], $taxonomy );
 
 		if ( ! $term_id ) {
 			$t = wp_insert_term( $term['name'], $taxonomy, array( 'slug' => $term['slug'] ) );
@@ -1260,13 +1263,11 @@ class WP_Import extends WP_Importer {
 			return;
 		}
 
-		$menu_id = term_exists( $menu_slug, 'nav_menu' );
+		$menu_id = $this->get_term_id_by_slug( $menu_slug, 'nav_menu' );
 		if ( ! $menu_id ) {
 			printf( __( 'Menu item skipped due to invalid menu slug: %s', 'wordpress-importer' ), esc_html( $menu_slug ) );
 			echo '<br />';
 			return;
-		} else {
-			$menu_id = is_array( $menu_id ) ? $menu_id['term_id'] : $menu_id;
 		}
 
 		foreach ( $item['postmeta'] as $meta ) {
