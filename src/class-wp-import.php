@@ -1270,7 +1270,7 @@ class WP_Import extends WP_Importer {
 		}
 
 		foreach ( $item['postmeta'] as $meta ) {
-			$meta_key = $meta['key'];
+			$meta_key  = $meta['key'];
 			$$meta_key = $meta['value'];
 		}
 
