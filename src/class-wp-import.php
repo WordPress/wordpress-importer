@@ -1110,8 +1110,23 @@ class WP_Import extends WP_Importer {
 	 * @return int|false Inserted comment ID on success, false otherwise.
 	 */
 	protected function process_post_comment( $comment, $post_exists, $comment_post_id ) {
-		if ( $post_exists && comment_exists( $comment['comment_author'], $comment['comment_date'] ) ) {
-			return false;
+		global $wpdb;
+
+		// Only skip comments that already exist on the destination post.
+		// comment_exists() checks the author and date across the whole site.
+		if ( $post_exists ) {
+			$existing_comment = $wpdb->get_var(
+				$wpdb->prepare(
+					"SELECT comment_ID FROM {$wpdb->comments} WHERE comment_post_ID = %d AND comment_author = %s AND comment_date = %s LIMIT 1",
+					$comment_post_id,
+					$comment['comment_author'],
+					$comment['comment_date']
+				)
+			);
+
+			if ( $existing_comment ) {
+				return false;
+			}
 		}
 
 		$comment['comment_post_ID'] = $comment_post_id;
