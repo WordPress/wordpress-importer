@@ -48,7 +48,7 @@ class Tests_Import_Comment_Meta extends WP_Import_UnitTestCase {
 			'post_date_gmt' => $date,
 		);
 
-		$first_post  = self::factory()->post->create(
+		$first_post     = self::factory()->post->create(
 			array_merge(
 				$post_args,
 				array(
@@ -57,7 +57,7 @@ class Tests_Import_Comment_Meta extends WP_Import_UnitTestCase {
 				)
 			)
 		);
-		$second_post = self::factory()->post->create(
+		$second_post    = self::factory()->post->create(
 			array_merge(
 				$post_args,
 				array(
@@ -88,7 +88,7 @@ class Tests_Import_Comment_Meta extends WP_Import_UnitTestCase {
 				)
 			)
 		);
-		$existing_comment = wp_insert_comment(
+		$existing_comment  = wp_insert_comment(
 			wp_slash(
 				array_merge(
 					$comment_args,
