@@ -1005,6 +1005,35 @@ class WP_Import extends WP_Importer {
 	}
 
 	/**
+	 * Rewrite old site URLs in a post meta value.
+	 *
+	 * @param string|array $value Meta value, already unserialized.
+	 * @return string|array The value with old site URLs rewritten.
+	 */
+	protected function rewrite_urls_in_meta( $value ) {
+		if ( is_array( $value ) ) {
+			foreach ( $value as $key => $item ) {
+				if ( is_string( $item ) || is_array( $item ) ) {
+					$value[ $key ] = $this->rewrite_urls_in_meta( $item );
+				}
+			}
+
+			return $value;
+		}
+
+		$url_mapping = array(
+			$this->base_url_parsed->toString() => $this->site_url_parsed,
+		);
+
+		return wp_rewrite_urls(
+			array(
+				'block_markup' => $value,
+				'url-mapping'  => $url_mapping,
+			)
+		);
+	}
+
+	/**
 	 * Process a single post meta entry.
 	 *
 	 * @param array $meta    Post meta data.
@@ -1030,6 +1059,10 @@ class WP_Import extends WP_Importer {
 		// export gets meta straight from the DB so could have a serialized string
 		if ( ! $value ) {
 			$value = $this->maybe_unserialize( $meta['value'] );
+		}
+
+		if ( $this->options['rewrite_urls'] && ( is_string( $value ) || is_array( $value ) ) ) {
+			$value = $this->rewrite_urls_in_meta( $value );
 		}
 
 		add_post_meta( $post_id, wp_slash( $key ), wp_slash_strings_only( $value ) );
