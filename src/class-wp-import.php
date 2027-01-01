@@ -42,6 +42,12 @@ class WP_Import extends WP_Importer {
 	public $url_remap         = array();
 	public $featured_images   = array();
 
+	/** @var array Original image class names mapped to imported class names. */
+	private $image_class_map = array();
+
+	/** @var int[] Newly imported posts containing image classes. */
+	private $image_class_posts = array();
+
 	/**
 	 * Import options.
 	 *
@@ -795,6 +801,13 @@ class WP_Import extends WP_Importer {
 			$post_id         = $processed_post['post_id'];
 			$comment_post_id = $processed_post['comment_post_id'];
 			$post_exists     = $processed_post['post_exists'];
+
+			if ( 'attachment' === $post['post_type'] && ! empty( $post['post_id'] ) ) {
+				$this->image_class_map[ 'wp-image-' . (int) $post['post_id'] ] = 'wp-image-' . (int) $post_id;
+			}
+			if ( ! $post_exists && false !== strpos( $post['post_content'], 'wp-image-' ) ) {
+				$this->image_class_posts[] = $post_id;
+			}
 
 			if ( ! isset( $post['terms'] ) ) {
 				$post['terms'] = array();
@@ -1655,27 +1668,54 @@ class WP_Import extends WP_Importer {
 			$result = $wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->postmeta} SET meta_value = REPLACE(meta_value, %s, %s) WHERE meta_key='enclosure'", $from_url, $to_url ) );
 		}
 
-		// Update the attachment ID used in wp-image-{id} classes.
-		foreach ( $this->posts as $post ) {
-			if ( 'attachment' !== $post['post_type'] || empty( $post['post_id'] ) ) {
-				continue;
-			}
-
-			$old_id = (int) $post['post_id'];
-			$new_id = isset( $this->processed_posts[ $old_id ] ) ? (int) $this->processed_posts[ $old_id ] : 0;
-
-			if ( ! $new_id || $old_id === $new_id ) {
-				continue;
-			}
-
-			$wpdb->query(
-				$wpdb->prepare(
-					"UPDATE {$wpdb->posts} SET post_content = REPLACE(post_content, %s, %s)",
-					'wp-image-' . $old_id,
-					'wp-image-' . $new_id
-				)
-			);
+		if ( ! $this->image_class_map || ! class_exists( 'WP_HTML_Tag_Processor' ) ) {
+			return;
 		}
+
+		foreach ( $this->image_class_posts as $post_id ) {
+			// Read the content after URL replacement, bypassing the old post cache.
+			$content = $wpdb->get_var( $wpdb->prepare( "SELECT post_content FROM {$wpdb->posts} WHERE ID = %d", $post_id ) );
+			if ( ! is_string( $content ) ) {
+				continue;
+			}
+
+			$updated = $this->remap_image_classes( $content, $this->image_class_map );
+			if ( $updated !== $content ) {
+				$wpdb->update( $wpdb->posts, array( 'post_content' => $updated ), array( 'ID' => $post_id ), '%s', '%d' );
+				clean_post_cache( $post_id );
+			}
+		}
+		$this->image_class_posts = array();
+		$this->image_class_map   = array();
+	}
+
+	/**
+	 * Replace each original class token once, even when a new ID is also an old ID.
+	 *
+	 * @param string $content Imported HTML.
+	 * @param array  $map     Original class names mapped to their replacements.
+	 * @return string
+	 */
+	public function remap_image_classes( $content, $map ) {
+		$tags = new WP_HTML_Tag_Processor( $content );
+		while ( $tags->next_tag() ) {
+			$classes = $tags->get_attribute( 'class' );
+			if ( ! is_string( $classes ) || false === strpos( $classes, 'wp-image-' ) ) {
+				continue;
+			}
+
+			$updated = preg_replace_callback(
+				'/[^\x09\x0a\x0c\x0d ]+/',
+				static function ( $tokens ) use ( $map ) {
+					return isset( $map[ $tokens[0] ] ) ? $map[ $tokens[0] ] : $tokens[0];
+				},
+				$classes
+			);
+			if ( $updated !== $classes ) {
+				$tags->set_attribute( 'class', $updated );
+			}
+		}
+		return $tags->get_updated_html();
 	}
 
 	/**
