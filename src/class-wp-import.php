@@ -1654,6 +1654,28 @@ class WP_Import extends WP_Importer {
 			// remap enclosure urls
 			$result = $wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->postmeta} SET meta_value = REPLACE(meta_value, %s, %s) WHERE meta_key='enclosure'", $from_url, $to_url ) );
 		}
+
+		// Update the attachment ID used in wp-image-{id} classes.
+		foreach ( $this->posts as $post ) {
+			if ( 'attachment' !== $post['post_type'] || empty( $post['post_id'] ) ) {
+				continue;
+			}
+
+			$old_id = (int) $post['post_id'];
+			$new_id = isset( $this->processed_posts[ $old_id ] ) ? (int) $this->processed_posts[ $old_id ] : 0;
+
+			if ( ! $new_id || $old_id === $new_id ) {
+				continue;
+			}
+
+			$wpdb->query(
+				$wpdb->prepare(
+					"UPDATE {$wpdb->posts} SET post_content = REPLACE(post_content, %s, %s)",
+					'wp-image-' . $old_id,
+					'wp-image-' . $new_id
+				)
+			);
+		}
 	}
 
 	/**
