@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:excerpt="http://wordpress.org/export/1.2/excerpt/" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:wp="http://wordpress.org/export/1.2/">
+<channel>
+<title>Comment restoration regression</title>
+<link>https://source.example/</link>
+<wp:wxr_version>1.2</wp:wxr_version>
+<wp:base_site_url>https://source.example/</wp:base_site_url>
+<wp:base_blog_url>https://source.example/</wp:base_blog_url>
+<wp:author><wp:author_id>1</wp:author_id><wp:author_login><![CDATA[admin]]></wp:author_login><wp:author_email><![CDATA[admin@example.test]]></wp:author_email><wp:author_display_name><![CDATA[Admin]]></wp:author_display_name></wp:author>
+
+<item>
+<title>QA existing with comment</title><dc:creator><![CDATA[admin]]></dc:creator><guid isPermaLink="false">https://source.example/?p=101</guid>
+<content:encoded><![CDATA[Test post 1]]></content:encoded><excerpt:encoded><![CDATA[]]></excerpt:encoded><wp:post_id>101</wp:post_id><wp:post_date>2025-01-01 00:00:00</wp:post_date><wp:post_date_gmt>2025-01-01 00:00:00</wp:post_date_gmt><wp:status>publish</wp:status><wp:post_parent>0</wp:post_parent><wp:menu_order>0</wp:menu_order><wp:post_type>post</wp:post_type><wp:post_name>qa-existing-with-comment</wp:post_name><wp:comment_status>open</wp:comment_status><wp:ping_status>closed</wp:ping_status>
+<wp:comment>
+<wp:comment_id>601</wp:comment_id><wp:comment_author><![CDATA[O'Neil]]></wp:comment_author><wp:comment_author_email><![CDATA[tester@example.test]]></wp:comment_author_email><wp:comment_author_url></wp:comment_author_url><wp:comment_author_IP></wp:comment_author_IP><wp:comment_date>2025-02-01 12:00:00</wp:comment_date><wp:comment_date_gmt>2025-02-01 12:00:00</wp:comment_date_gmt><wp:comment_content><![CDATA[Source comment 1]]></wp:comment_content><wp:comment_approved>1</wp:comment_approved><wp:comment_type>comment</wp:comment_type><wp:comment_parent>0</wp:comment_parent><wp:comment_user_id>0</wp:comment_user_id><wp:commentmeta><wp:meta_key><![CDATA[qa_origin]]></wp:meta_key><wp:meta_value><![CDATA[source-1]]></wp:meta_value></wp:commentmeta>
+</wp:comment>
+</item>
+
+<item>
+<title>QA other existing post</title><dc:creator><![CDATA[admin]]></dc:creator><guid isPermaLink="false">https://source.example/?p=102</guid>
+<content:encoded><![CDATA[Test post 2]]></content:encoded><excerpt:encoded><![CDATA[]]></excerpt:encoded><wp:post_id>102</wp:post_id><wp:post_date>2025-01-01 00:00:00</wp:post_date><wp:post_date_gmt>2025-01-01 00:00:00</wp:post_date_gmt><wp:status>publish</wp:status><wp:post_parent>0</wp:post_parent><wp:menu_order>0</wp:menu_order><wp:post_type>post</wp:post_type><wp:post_name>qa-other-existing</wp:post_name><wp:comment_status>open</wp:comment_status><wp:ping_status>closed</wp:ping_status>
+<wp:comment>
+<wp:comment_id>602</wp:comment_id><wp:comment_author><![CDATA[O'Neil]]></wp:comment_author><wp:comment_author_email><![CDATA[tester@example.test]]></wp:comment_author_email><wp:comment_author_url></wp:comment_author_url><wp:comment_author_IP></wp:comment_author_IP><wp:comment_date>2025-02-01 12:00:00</wp:comment_date><wp:comment_date_gmt>2025-02-01 12:00:00</wp:comment_date_gmt><wp:comment_content><![CDATA[Source comment 2]]></wp:comment_content><wp:comment_approved>1</wp:comment_approved><wp:comment_type>comment</wp:comment_type><wp:comment_parent>0</wp:comment_parent><wp:comment_user_id>0</wp:comment_user_id><wp:commentmeta><wp:meta_key><![CDATA[qa_origin]]></wp:meta_key><wp:meta_value><![CDATA[source-2]]></wp:meta_value></wp:commentmeta>
+</wp:comment>
+</item>
+
+<item>
+<title>QA fresh post</title><dc:creator><![CDATA[admin]]></dc:creator><guid isPermaLink="false">https://source.example/?p=103</guid>
+<content:encoded><![CDATA[Test post 3]]></content:encoded><excerpt:encoded><![CDATA[]]></excerpt:encoded><wp:post_id>103</wp:post_id><wp:post_date>2025-01-01 00:00:00</wp:post_date><wp:post_date_gmt>2025-01-01 00:00:00</wp:post_date_gmt><wp:status>publish</wp:status><wp:post_parent>0</wp:post_parent><wp:menu_order>0</wp:menu_order><wp:post_type>post</wp:post_type><wp:post_name>qa-fresh-post</wp:post_name><wp:comment_status>open</wp:comment_status><wp:ping_status>closed</wp:ping_status>
+<wp:comment>
+<wp:comment_id>603</wp:comment_id><wp:comment_author><![CDATA[O'Neil]]></wp:comment_author><wp:comment_author_email><![CDATA[tester@example.test]]></wp:comment_author_email><wp:comment_author_url></wp:comment_author_url><wp:comment_author_IP></wp:comment_author_IP><wp:comment_date>2025-02-01 12:00:00</wp:comment_date><wp:comment_date_gmt>2025-02-01 12:00:00</wp:comment_date_gmt><wp:comment_content><![CDATA[Source comment 3]]></wp:comment_content><wp:comment_approved>1</wp:comment_approved><wp:comment_type>comment</wp:comment_type><wp:comment_parent>0</wp:comment_parent><wp:comment_user_id>0</wp:comment_user_id><wp:commentmeta><wp:meta_key><![CDATA[qa_origin]]></wp:meta_key><wp:meta_value><![CDATA[source-3]]></wp:meta_value></wp:commentmeta>
+</wp:comment>
+</item>
+</channel></rss>
