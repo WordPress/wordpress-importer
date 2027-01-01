@@ -408,4 +408,20 @@ class Tests_Import_Import extends WP_Import_UnitTestCase {
 			),
 		);
 	}
+
+	public function test_image_classes_are_remapped_once_as_whole_tokens() {
+		if ( ! class_exists( 'WP_HTML_Tag_Processor' ) ) {
+			$this->markTestSkipped( 'Requires the HTML Tag Processor.' );
+		}
+
+		$importer = new WP_Import();
+		$map      = array(
+			'wp-image-12' => 'wp-image-34',
+			'wp-image-34' => 'wp-image-56',
+		);
+		$this->assertSame(
+			'<p class="wp-image-34 wp-image-56 wp-image-123 wp-image-12-alt" title="wp-image-12">wp-image-12</p>',
+			$importer->remap_image_classes( '<p class="wp-image-12 wp-image-34 wp-image-123 wp-image-12-alt" title="wp-image-12">wp-image-12</p>', $map )
+		);
+	}
 }
