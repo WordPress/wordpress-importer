@@ -343,6 +343,22 @@ class Tests_Import_Parser extends WP_Import_UnitTestCase {
 	}
 
 	/**
+	 * @covers WXR_Parser_Regex::get_tag
+	 */
+	public function test_regex_get_tag_preserves_wrapped_cdata_whitespace() {
+		$parser = new WXR_Parser_Regex();
+
+		$this->assertSame( "\n\tSome stuff\n\t", $parser->get_tag( "<value>\n\t<![CDATA[Some stuff]]>\n\t</value>", 'value' ) );
+		$this->assertSame( '  Example', $parser->get_tag( '<value>  <![CDATA[Example]]></value>', 'value' ) );
+		$this->assertSame( 'Example  ', $parser->get_tag( '<value><![CDATA[Example]]>  </value>', 'value' ) );
+		$this->assertSame( "\n  Café\n  \t", $parser->get_tag( "<value>\n<![CDATA[  Café\n  ]]>\t</value>", 'value' ) );
+		$this->assertSame( " \t\n", $parser->get_tag( "<value> \t<![CDATA[]]>\n</value>", 'value' ) );
+		$this->assertSame( "  ordinary text\n", $parser->get_tag( "<value>  ordinary text\n</value>", 'value' ) );
+		$this->assertSame( "  Café\n", $parser->get_tag( "<value><![CDATA[  Café\n]]></value>", 'value' ) );
+		$this->assertSame( 'Alpha ]]> Omega', $parser->get_tag( '<value><![CDATA[Alpha ]]]]><![CDATA[> Omega]]></value>', 'value' ) );
+	}
+
+	/**
 	 * Ensure that the regex parser can still parse invalid CDATA blocks (i.e. those
 	 * with "]]>" unescaped within a CDATA section).
 	 *

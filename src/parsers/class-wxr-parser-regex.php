@@ -122,7 +122,9 @@ class WXR_Parser_Regex {
 		}
 		preg_match( "|<$tag.*?>(.*?)</$tag>|is", $text, $return );
 		if ( isset( $return[1] ) ) {
-			if ( substr( $return[1], 0, 9 ) == '<![CDATA[' ) {
+			if ( preg_match( '|\A([ \t\r\n]*)<!\[CDATA\[(.*?)\]\]>([ \t\r\n]*)\z|s', $return[1], $cdata ) && false === strpos( $cdata[2], ']]>' ) ) {
+				$return = $cdata[1] . $cdata[2] . $cdata[3];
+			} elseif ( substr( $return[1], 0, 9 ) == '<![CDATA[' ) {
 				if ( strpos( $return[1], ']]]]><![CDATA[>' ) !== false ) {
 					preg_match_all( '|<!\[CDATA\[(.*?)\]\]>|s', $return[1], $matches );
 					$return = '';
